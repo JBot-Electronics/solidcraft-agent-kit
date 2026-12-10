@@ -1,0 +1,42 @@
+#!/bin/sh
+# Check designs before printing. Everything runs in Docker (./setup builds the images once).
+#   ./check <folder|file>...            mesh, print rules, support and slicer checks on every STL and 3MF
+#   ./check --no-slicer <folder|file>   skip the slicer (fast)
+#   ./check --self                      the kit's own lint, type, test and shellcheck run
+#   ./check --cad <design.sc> <test.json>  SolidCraft checks (closed bodies, interference, motion) via solidcraft-cli
+# Prints a Markdown report; exit code 1 if anything fails.
+set -e
+K=$(cd "$(dirname "$0")" && pwd)
+if [ "$1" = "--self" ]; then exec "$K/dev-check"; fi
+if [ "$1" = "--cad" ]; then
+  [ $# -eq 3 ] || { echo "usage: ./check --cad <design.sc> <test.json>"; exit 2; }
+  command -v "${SOLIDCRAFT_CLI:-solidcraft-cli}" >/dev/null || { echo "solidcraft-cli not found (install SolidCraft, or set SOLIDCRAFT_CLI)"; exit 2; }
+  exec python3 "$K/toolkit/sckit/sc_tests.py" "$2" "$3"
+fi
+SLICE=1
+[ "$1" = "--no-slicer" ] && { SLICE=0; shift; }
+[ $# -ge 1 ] || { echo "usage: ./check [--no-slicer] <folder|file>... | ./check --cad <design.sc> <test.json>"; exit 2; }
+IMAGES=sckit-geom; [ $SLICE = 1 ] && IMAGES="$IMAGES sckit-slicer"
+for i in $IMAGES; do
+  docker image inspect "$i" >/dev/null 2>&1 || { echo "image $i missing: run ./setup"; exit 2; }
+done
+# Paths are mounted at the same place inside the containers, so rules files above them are found too.
+ROOT=$(pwd -P)
+ARGS=""
+for p in "$@"; do
+  a=$(cd "$(dirname "$p")" && pwd -P)/$(basename "$p")
+  [ -e "$a" ] || { echo "no such file or folder: $p"; exit 2; }
+  case "$a" in "$ROOT"/*|"$ROOT") ;; *) ROOT=/ ;; esac
+  ARGS="$ARGS $a"
+done
+[ "$ROOT" = / ] && { echo "run ./check from a folder that contains the paths you check"; exit 2; }
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+GEOM="docker run --rm -v $K:/kit:ro -v $ROOT:$ROOT:ro -v $WORK:/work -w $ROOT sckit-geom python -m sckit.check"
+# shellcheck disable=SC2086
+$GEOM prepare /work $ARGS
+if [ $SLICE = 1 ]; then
+  echo "slicing (a minute or two per part and printer)..." >&2
+  docker run --rm -v "$K/toolkit/sckit/slicer:/s:ro" -v "$WORK:/work" --entrypoint sh sckit-slicer /s/slice.sh /work/stl /work/slice >/dev/null 2>&1 || true
+fi
+$GEOM report /work
