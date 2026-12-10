@@ -31,7 +31,12 @@ for p in "$@"; do
 done
 [ "$ROOT" = / ] && { echo "run ./check from a folder that contains the paths you check"; exit 2; }
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+# The containers write $WORK as root on Linux: hand the files back to the calling user before removing them.
+cleanup() {
+  docker run --rm -v "$WORK:/work" sckit-geom chown -R "$(id -u):$(id -g)" /work >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
 GEOM="docker run --rm -v $K:/kit:ro -v $ROOT:$ROOT:ro -v $WORK:/work -w $ROOT sckit-geom python -m sckit.check"
 # shellcheck disable=SC2086
 $GEOM prepare /work $ARGS
