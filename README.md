@@ -16,23 +16,84 @@ $ ./check examples
 | two-colour-tag/out/tag_fixed.3mf | ok   | ok (inlays)   | ok      | 2/2 printers, 3.4 g  | pass     |
 ```
 
-## Quick start
+## What you need
 
-    ./setup                                  # builds two Docker images; nothing is installed on your machine
-    ./check path/to/stl-or-3mf-folder        # mesh, print rules, support, slicer; Markdown report, exit 1 on a fail
-    ./check --cad design.sc test.json        # SolidCraft: closed bodies, interference, motion (needs solidcraft-cli)
+- **Docker.** Every check runs in a container; nothing is installed on your machine.
+- **SolidCraft** (with its `solidcraft-cli`), only for building parts and for the CAD checks.
+- **Claude Code** (or another agent that loads skills), only for the skills.
 
-Use the skills in Claude Code: this folder is a plugin (`.claude-plugin/plugin.json`); load it with
-`claude --plugin-dir /path/to/solidcraft-agent-kit`, or copy `skills/` into `.claude/skills/`. They are `solidcraft-build`, `solidcraft-verify`, `print-ready` and `modular-design`.
+## Get started
+
+**1. Build the check images** (once, a few minutes; the slicer image is about 2 GB):
+
+    ./setup
+
+**2. Check some print files:**
+
+    ./check path/to/folder-or-file           # STL or 3MF: mesh, print rules, support, slicer
+    ./check --no-slicer path/to/folder       # the same without slicing, in seconds
+
+You get a Markdown table and a list of what failed and why. The exit code is 1 if anything fails, so it drops
+straight into CI.
+
+**3. Check a design in SolidCraft** (closed bodies, no overlaps, joints move freely):
+
+    ./check --cad path/to/design.sc path/to/test.json
+
+See [examples/bracket/verify_test.json](examples/bracket/verify_test.json) for a test file to copy.
+
+**4. Give your agent the skills.** This folder is a Claude Code plugin:
+
+    claude --plugin-dir /path/to/solidcraft-agent-kit
+
+Or copy `skills/` into your project's `.claude/skills/`.
+
+## How a session goes
+
+1. You ask the agent for a part. `solidcraft-build` has it work out the numbers first, build in small named
+   steps and measure after each one.
+2. `solidcraft-verify` has it prove the part: closed bodies, no interference at rest or at the joint limits,
+   and a motion study through the full range.
+3. `print-ready` has it export, run `./check`, fix what fails (thicker lines, wider gaps, bigger text) and
+   check again.
+4. `modular-design` keeps parts swappable: they lock in place before the screws go in, bearings do the turning
+   and screws only clamp, and every fit comes from one clearance table.
+5. You print one, look at it, and only then print the batch.
+
+## Make the rules yours
+
+The defaults live in [rules/print_rules.json](rules/print_rules.json): 0.4 mm nozzle, lines at least 0.9 mm,
+gaps 0.8 mm, holes 0.7 mm, inlays 1 mm deep, text at least 4.5 mm, and the printer profiles to slice on.
+Put a `print_rules.json` in your project with only the values you want to change; the nearest one wins.
+Printed-fit clearances (press, slide, free, bearing seat) are in [rules/fits.yaml](rules/fits.yaml).
+
+## Use it in CI
+
+    - run: ./setup
+    - run: ./check --no-slicer out/
+
+This repo's own [CI](.github/workflows/ci.yml) does the same on the examples, and checks that the bad tag fails.
 
 ## What is where
 
-- `skills/`: short rules and checklists for the agent.
-- `rules/print_rules.json`: nozzle, line, gap, hole, inlay and printer settings. Put a `print_rules.json` in your
-  project to override any of them; the nearest one wins. `rules/fits.yaml`: one clearance table for printed fits.
-- `toolkit/sckit/`: the Python behind the checks, plus helpers for build scripts (`sc.py` steps and runner,
-  `geom.printable()` for artwork, `text.py` outlines from your own font, `settings.py` print sheets).
-- `examples/`: a bracket with a swinging lever, and a two-colour tag in a failing and a fixed version.
-- `./check --self`: the kit's own ruff, mypy, pytest and shellcheck run.
+| Folder | What |
+|---|---|
+| `skills/` | the four agent skills: short rules and checklists |
+| `rules/` | print rules and the fits table |
+| `toolkit/sckit/` | the Python behind the checks, plus helpers for build scripts (`sc.py`, `geom.printable()`, `text.py`) |
+| `docker/` | the geometry and slicer images |
+| `examples/` | a bracket with a swinging lever, and a two-colour tag in a failing and a fixed version |
+
+## If something goes wrong
+
+- **"image not found":** run `./setup` first.
+- **`--cad` can't find `solidcraft-cli`:** install SolidCraft, or put `solidcraft-cli` on your `PATH`.
+- **SolidCraft won't open the design:** it only opens files in the folders it allows; keep designs inside one.
+- **The slicer step is slow:** use `--no-slicer` while you iterate, and the full check before you print.
+
+## Contributing
+
+Ideas, checks and skills are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[code of conduct](CODE_OF_CONDUCT.md). Run `./check --self` before you open a pull request.
 
 MIT licence.
