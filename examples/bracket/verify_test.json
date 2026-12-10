@@ -1,0 +1,13 @@
+{"commands": [
+ {"command": "inspect.measure", "params": {"summary": true}},
+ {"command": "inspect.interference", "params": {"bodies": ["Bracket", "Lever"]}},
+ {"command": "component.create", "params": {"name": "BracketC", "parent": "root", "activate": false}},
+ {"command": "component.move_bodies", "params": {"bodies": ["Bracket"], "component": "BracketC"}},
+ {"command": "component.create", "params": {"name": "LeverC", "parent": "root", "activate": false}},
+ {"command": "component.move_bodies", "params": {"bodies": ["Lever"], "component": "LeverC"}},
+ {"command": "joint.as_built", "params": {"type": "revolute", "a": "BracketC:1", "b": "LeverC:1", "name": "Swing", "at": {"occurrence": "LeverC:1", "point": [15, 0, 6], "z": [0, 0, 1]}, "limits": [[0, 180]]}},
+ {"command": "motion.study", "params": {"name": "Sweep", "steps": 36, "keys": [{"joint": "Swing", "points": [[0, 0], [36, 180]]}]}},
+ {"command": "motion.interference", "params": {"study": "Sweep", "budget_s": 120}},
+ {"command": "joint.drive", "params": {"joint": "Swing", "value": 180, "quiet": true}},
+ {"command": "inspect.interference", "params": {"bodies": ["Bracket", "Lever"]}}
+]}

@@ -1,0 +1,33 @@
+{
+ "commands": [
+  {
+   "command": "file.export",
+   "params": {
+    "path": "out/Bracket.stl",
+    "format": "stl",
+    "bodies": [
+     "Bracket"
+    ],
+    "quality": "standard"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "out/Lever.stl",
+    "format": "stl",
+    "bodies": [
+     "Lever"
+    ],
+    "quality": "standard"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "out/bracket.step",
+    "format": "step"
+   }
+  }
+ ]
+}
