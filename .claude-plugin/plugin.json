@@ -1,0 +1,12 @@
+{
+  "name": "solidcraft-agent-kit",
+  "version": "0.1.0",
+  "description": "Skills for building, verifying and print-checking SolidCraft designs with an AI agent.",
+  "license": "MIT",
+  "skills": [
+    "./skills/solidcraft-build",
+    "./skills/solidcraft-verify",
+    "./skills/print-ready",
+    "./skills/modular-design"
+  ]
+}
