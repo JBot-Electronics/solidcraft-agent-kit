@@ -1,0 +1,27 @@
+[project]
+name = "sckit"
+version = "0.1.0"
+description = "Checks and helpers for making SolidCraft designs print-ready"
+license = "MIT"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["toolkit"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D", "SIM"]
+ignore = ["D203", "D213", "D105", "D107", "D401"]  # D401: descriptive summaries ("The parts of ...") read better here
+
+[tool.ruff.lint.per-file-ignores]
+"toolkit/tests/*" = ["D103"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "toolkit"
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["toolkit/tests"]

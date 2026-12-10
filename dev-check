@@ -1,0 +1,23 @@
+#!/bin/sh
+# The kit's own checks, all in Docker: ruff format, ruff lint, mypy, pytest, shellcheck. Exit 1 on any finding.
+# Steps whose files do not exist yet are skipped, so every commit can run it.
+set -e
+K=$(cd "$(dirname "$0")" && pwd)
+cd "$K"
+RUN="docker run --rm -v $K:/kit -w /kit -e RUFF_CACHE_DIR=/tmp/ruff -e MYPY_CACHE_DIR=/tmp/mypy sckit-geom"
+echo "== ruff format"; $RUN ruff format --check .
+echo "== ruff lint"; $RUN ruff check .
+PY=$(ls -d toolkit/sckit examples/*/build.py 2>/dev/null || true)
+if [ -n "$PY" ]; then
+  echo "== mypy"
+  # shellcheck disable=SC2086  # one word per path
+  $RUN mypy $PY
+fi
+if ls toolkit/tests/test_*.py >/dev/null 2>&1; then
+  echo "== pytest"; $RUN python -m pytest -q -p no:cacheprovider
+fi
+echo "== shellcheck"
+SH=$(ls setup check dev-check toolkit/sckit/slicer/slice.sh examples/*/build.sh 2>/dev/null || true)
+# shellcheck disable=SC2086  # one word per script
+docker run --rm -v "$K:/kit:ro" -w /kit koalaman/shellcheck:stable $SH
+echo "all clean"
