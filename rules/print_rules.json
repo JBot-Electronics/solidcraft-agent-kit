@@ -1,0 +1,23 @@
+{
+  "nozzle_mm": 0.4,
+  "layer_mm": 0.2,
+  "line_mm": 0.42,
+  "min_line_mm": 0.9,
+  "min_gap_mm": 0.8,
+  "min_hole_mm": 0.7,
+  "inlay_depth_mm": 1.0,
+  "min_text_mm": 4.5,
+  "max_grow_mm": 0.15,
+  "max_thin_mm3": 5.0,
+  "min_bed_contact_mm2": 20,
+  "max_support_share": 0.25,
+  "bed_mm": [250, 210],
+  "material": "PETG",
+  "walls": 4,
+  "infill_percent": 30,
+  "printers": [
+    "BBL|Bambu Lab P1S 0.4 nozzle|0.20mm Standard @BBL X1C",
+    "Prusa|Prusa MK4S 0.4 nozzle|0.20mm STRUCTURAL @MK4S 0.4"
+  ],
+  "font": ""
+}
