@@ -1,0 +1,9 @@
+#!/bin/sh
+# Build the two Docker images the checks run in. Nothing is installed on the host.
+set -e
+K=$(cd "$(dirname "$0")" && pwd)
+echo "building sckit-geom (geometry checks, tests)"
+docker build -q -t sckit-geom "$K/docker/geom"
+echo "building sckit-slicer (OrcaSlicer CLI; the first build downloads about 200 MB)"
+docker build -q -t sckit-slicer "$K/docker/slicer"
+echo "done: ./check <folder|file>"
