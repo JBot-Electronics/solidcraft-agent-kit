@@ -1,0 +1,15 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the geometry image
+        run: docker build -t sckit-geom docker/geom
+      - name: Lint, types, tests, shellcheck
+        run: ./dev-check
+      - name: Example meshes (no slicer, no SolidCraft)
+        run: |
+          ./check --no-slicer examples/bracket examples/two-colour-tag/out/tag_fixed.3mf
+          if ./check --no-slicer examples/two-colour-tag/out/tag_bad.3mf; then echo "bad tag should fail"; exit 1; fi
