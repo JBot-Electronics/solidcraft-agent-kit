@@ -29,6 +29,20 @@
    }
   },
   {
+   "command": "parameters.add",
+   "params": {
+    "name": "PinD",
+    "expression": "5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "RunClear",
+    "expression": "0.45 mm"
+   }
+  },
+  {
    "command": "solid.box",
    "params": {
     "name": "Base",
@@ -113,7 +127,7 @@
    "command": "solid.cylinder",
    "params": {
     "name": "Pin",
-    "diameter": 5,
+    "diameter": "PinD",
     "height": 7,
     "base": [
      15,
@@ -146,7 +160,7 @@
    "command": "solid.cylinder",
    "params": {
     "name": "LeverBore",
-    "diameter": 5.6,
+    "diameter": "PinD + 2*RunClear",
     "height": 4,
     "base": [
      15,

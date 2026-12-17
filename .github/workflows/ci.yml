@@ -19,6 +19,7 @@ jobs:
         run: |
           fails() { if "$@"; then echo "should fail: $*"; exit 1; fi; }
           docker run --rm -v "$PWD:/kit" -w /kit sckit-geom python examples/hinge/build.py
+          (cd examples/bracket && ../../check --fit fit.yaml)
           cd examples/hinge
           ../../check --fit fit.yaml
           fails ../../check --fit fit_tight.yaml

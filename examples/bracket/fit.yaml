@@ -1,0 +1,3 @@
+# The lever turns on the bracket's pin: it must keep run_gap at the worst printed size.
+parts: {Bracket: out/Bracket.stl, Lever: out/Lever.stl}
+moving: [[Bracket, Lever]]
