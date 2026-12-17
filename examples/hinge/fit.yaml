@@ -1,0 +1,3 @@
+# The pin turns in the knuckle: it must keep run_gap at the worst printed size.
+parts: {Pin: out/Pin.stl, Knuckle: out/Knuckle.stl}
+moving: [[Pin, Knuckle]]

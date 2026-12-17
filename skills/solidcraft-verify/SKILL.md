@@ -24,6 +24,14 @@ It fails on an open body, any interference, a colliding motion study, a joint th
 - [ ] Contact only where declared: parts closer than 0.3 mm should be the fits you meant (pin in bore, face on face). Anything else touching is a mistake waiting to rub.
 - [ ] No floating parts: every part is held by a fit, a screw or a joint to the fixed base. A part that hovers over nothing in CAD falls off in real life.
 
+## Numbers, not looks
+- Verify with numbers: each check states the value it needs and the value it measured.
+- A result is PASS, FAIL or UNKNOWN. A check that did not run, measured nothing, or whose evidence is stale is UNKNOWN, and UNKNOWN is never a pass. Say so in the report.
+- Keep requirements in `requirements.yaml` and run `./check --req requirements.yaml`. Results carry a trace sidecar; `./check --trace why <result>` says which input changed.
+- Limits live in one `limits.yaml`. Tighten freely; loosen only with a `LIMITS-CHANGELOG.md` line giving the reason (`./check --limits`).
+- Stress results: look at the stress plot before you diagnose. A coarse mesh overstates deflection on thin walls: refine it until the number stops moving before you stiffen anything.
+- Run one heavy job (slicing, FEA, long sweeps) at a time; `./check` queues for a machine-wide slot.
+
 ## Show it
 - One iso snapshot and one at a joint limit: `solidcraft-cli snapshot --in design.sc --out shot.png --view iso`.
 - Report what the test printed, word for word. If a check was skipped (no CLI, file outside an allowed folder), say so.

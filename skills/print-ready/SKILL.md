@@ -24,7 +24,17 @@ description: Use before sending any part to a 3D printer, or when artwork, inlay
 - [ ] report says pass for every file; exit code 0
 - [ ] no island starts in mid-air; supports under the waste limit
 - [ ] slices cleanly on every listed printer, no warnings
+- [ ] a check that checked nothing is UNKNOWN, not a pass
 - [ ] `sckit.settings.write()` sheet next to the files (material, walls, colours, swap height)
+
+## Fits at the printed size
+- Printed parts come out larger than drawn. `./check --fit fit.yaml` grows each printed part by `print_allowance` and checks that parts moving against each other keep `run_gap` (both in `rules/fits.yaml`).
+- Declare contacts you mean (`contact: [[Pin, Bore, "press fit"]]`); anything else touching is a fail.
+- Curved outlines are faceted in a mesh, so a measured gap is off by a little: compare with `measure_tol`, never exact.
+
+## Colours that read
+- Text and inlays need contrast: `./check --contrast colours.json` (WCAG ratio, `min_text_contrast`).
+- Use the colour measured on a real print (`"printed"`), not the spool's; record pairs a test print showed unreadable in `failed_samples`.
 
 ## Print one first
 Print a single part, check fits and looks, then the batch. Feed what you learnt back into the rules file.
