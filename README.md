@@ -34,7 +34,18 @@ $ ./check examples
     ./check --no-slicer path/to/folder       # the same without slicing, in seconds
 
 You get a Markdown table and a list of what failed and why. The exit code is 1 if anything fails, so it drops
-straight into CI.
+straight into CI. A file that passed before with the same bytes and rules comes from the cache (`--force` reruns it;
+failures are never cached), slicing runs printers in parallel and one heavy job at a time machine-wide, and each
+stage's time is printed against its budget (`budgets_s` in the rules).
+
+**More checks**, each a PASS/FAIL/UNKNOWN table (UNKNOWN never passes). See [examples/hinge](examples/hinge):
+
+    ./check --fit fit.yaml                 moving parts keep a running gap at the worst printed size
+    ./check --req requirements.yaml        requirements against measured, traced results
+    ./check --trace stale .                results whose inputs changed since they were made
+    ./check --limits limits.yaml OLD.yaml LIMITS-CHANGELOG.md   loosening a limit needs a reason
+    ./check --contrast colours.json        text and inlays readable in the colours as printed
+    ./check --bom holes.json bom.csv       enough screws and inserts for the holes
 
 **3. Check a design in SolidCraft** (closed bodies, no overlaps, joints move freely):
 
@@ -65,7 +76,8 @@ Or copy `skills/` into your project's `.claude/skills/`.
 The defaults live in [rules/print_rules.json](rules/print_rules.json): 0.4 mm nozzle, lines at least 0.9 mm,
 gaps 0.8 mm, holes 0.7 mm, inlays 1 mm deep, text at least 4.5 mm, and the printer profiles to slice on.
 Put a `print_rules.json` in your project with only the values you want to change; the nearest one wins.
-Printed-fit clearances (press, slide, free, bearing seat) are in [rules/fits.yaml](rules/fits.yaml).
+Printed-fit clearances (press, slide, free, bearing seat), the print allowance and running gap, and the hole sizes
+for each screw and insert are in [rules/fits.yaml](rules/fits.yaml).
 
 ## Use it in CI
 
@@ -82,7 +94,7 @@ This repo's own [CI](.github/workflows/ci.yml) does the same on the examples, an
 | `rules/` | print rules and the fits table |
 | `toolkit/sckit/` | the Python behind the checks, plus helpers for build scripts (`sc.py`, `geom.printable()`, `text.py`) |
 | `docker/` | the geometry and slicer images |
-| `examples/` | a bracket with a swinging lever, and a two-colour tag in a failing and a fixed version |
+| `examples/` | a bracket with a swinging lever, a two-colour tag (failing and fixed), and a hinge for the fit and requirement checks |
 
 ## If something goes wrong
 

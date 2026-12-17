@@ -1,0 +1,23 @@
+#!/bin/sh
+# Neutrality gate for a public kit: no personal paths or email addresses in files or commit messages.
+#   ./neutral [BASE]     scans every tracked and new file, and commit messages since BASE (default origin/main)
+# NEUTRAL_WORDS=file adds your own word list (one per line, case-insensitive), kept outside this repo.
+# Exit 1 if anything is found.
+K=$(cd "$(dirname "$0")" && pwd)
+cd "$K" || exit 2
+BASE=${1:-origin/main}
+PAT='/Use''rs/|/ho''me/[a-z]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]{2,}'
+found=0
+files=$(git ls-files -co --exclude-standard)
+for f in $files; do
+  [ -f "$f" ] || continue
+  hits=$(grep -nIE "$PAT" "$f" 2>/dev/null || true)
+  if [ -z "$hits" ] && [ -n "$NEUTRAL_WORDS" ]; then hits=$(grep -nIiwF -f "$NEUTRAL_WORDS" "$f" 2>/dev/null || true); fi
+  [ -n "$hits" ] && { printf '%s\n%s\n' "$f" "$hits"; found=1; }
+done
+msgs=$(git log --format='%B' "$BASE..HEAD" 2>/dev/null || true)
+hits=$(printf '%s\n' "$msgs" | grep -nIE "$PAT" || true)
+if [ -n "$NEUTRAL_WORDS" ]; then hits="$hits$(printf '%s\n' "$msgs" | grep -nIiwF -f "$NEUTRAL_WORDS" || true)"; fi
+[ -n "$hits" ] && { printf 'commit messages since %s\n%s\n' "$BASE" "$hits"; found=1; }
+[ $found = 0 ] && echo "neutral: nothing found ($(echo "$files" | wc -l | tr -d ' ') files, commits since $BASE)"
+exit $found

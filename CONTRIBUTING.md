@@ -5,7 +5,7 @@ Thanks for helping. Small, focused changes are the easiest to review.
 ## Set up
 
     ./setup          # builds the two Docker images; nothing is installed on your machine
-    ./dev-check      # ruff format, ruff lint, mypy, pytest, shellcheck (same as ./check --self)
+    ./dev-check      # ruff format, ruff lint, mypy, pytest, shellcheck, ./neutral (same as ./check --self)
 
 `./dev-check` must end with "all clean" before you open a pull request. CI runs the same command.
 
@@ -15,6 +15,9 @@ Thanks for helping. Small, focused changes are the easiest to review.
   `rules/print_rules.json` with a sensible default.
 - Add a test in `toolkit/tests/` on a mesh built in memory (see `conftest.py`); no SolidCraft or slicer needed.
 - Wire it into `sckit/check.py` so it shows in the report.
+- Every result is PASS, FAIL or UNKNOWN; a check that measured nothing is UNKNOWN, never PASS.
+- Examples stay generic (a bracket, a hinge, a tag). `./neutral` keeps personal paths and emails out; set
+  `NEUTRAL_WORDS` to your own word list to keep other names out too.
 
 ## Add a skill
 - One folder in `skills/<name>/` with a `SKILL.md`: front matter (`name`, `description` saying when to use it),

@@ -1,0 +1,3 @@
+# The same hinge with a bore drawn 0.2 mm over the pin: fine on screen, rubs once printed.
+parts: {Pin: out/Pin.stl, Knuckle: out/Knuckle_tight.stl}
+moving: [[Pin, Knuckle]]

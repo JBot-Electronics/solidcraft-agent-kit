@@ -12,3 +12,12 @@ pocket: 0.2             # side: a bought part (motor, board) dropped into a pock
 rail: 0.2               # side: a tool that slides onto a rail by hand
 pivot_boss: 0.7         # side: a moving part round a pivot boss
 rattle_max: 0.15        # the most play a locked joint may have
+# Fit check (sckit.fit): parts that move against each other keep run_gap after each printed part grows.
+print_allowance: 0.1    # side: how much a printed part may come out over its drawn size
+run_gap: 0.2            # side: the least running gap left at that worst size
+measure_tol: 0.05       # curved outlines are faceted in a mesh, so a measured gap is off by up to about this
+search: 3.0             # pairs further apart than this are not measured
+# Hole sizes to hardware for the BOM check (sckit.bom), drawn diameter in mm.
+hardware:
+  3.4: M3 screw
+  4.0: M3 heat insert

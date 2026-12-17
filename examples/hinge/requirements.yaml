@@ -1,0 +1,14 @@
+limits: limits.yaml
+rows:
+  - text: the pin turns freely at the worst printed size
+    evidence: fit.json
+    key: rows.0.worst
+    op: ">="
+    limit: min_run_gap
+    units: mm
+  - text: the hinge holds 2 kg at its tip
+    evidence: load.json
+    key: max_deflection_mm
+    op: "<="
+    limit: 1.0
+    units: mm

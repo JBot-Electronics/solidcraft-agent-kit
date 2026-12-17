@@ -18,4 +18,5 @@ description: Use when designing parts meant to be swapped, serviced or reused ac
 - [ ] fits named by table entry (press, slide, free, bearing_seat, screw_clear ...)
 - [ ] the module is held with screws removed only by its locating features, and cannot be fitted the wrong way
 - [ ] screws are reachable with the tool straight on
+- [ ] every screw and insert on the BOM: `./check --bom holes.json bom.csv` counts them from the hole sizes (`hardware:` in the fits table)
 - [ ] written swap steps: what to unplug, which screws, which way it comes out, under 5 lines

@@ -30,7 +30,7 @@ def load(test, design):
 def judge(cmds, results):
     """(lines, fails) for each step's result."""
     lines, fails = [], []
-    for i, (c, x) in enumerate(zip(cmds, results, strict=False)):
+    for i, (c, x) in enumerate(zip(cmds, results[: len(cmds)])):  # noqa: B905  (macOS ships Python 3.9)
         if not isinstance(x, dict):
             continue
         cmd = c["command"]

@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Build the geometry image
         run: docker build -t sckit-geom docker/geom
       - name: Lint, types, tests, shellcheck
@@ -13,3 +15,21 @@ jobs:
         run: |
           ./check --no-slicer examples/bracket examples/two-colour-tag/out/tag_fixed.3mf
           if ./check --no-slicer examples/two-colour-tag/out/tag_bad.3mf; then echo "bad tag should fail"; exit 1; fi
+      - name: Fit, requirements, limits, contrast and BOM on the examples (pass and fail)
+        run: |
+          fails() { if "$@"; then echo "should fail: $*"; exit 1; fi; }
+          docker run --rm -v "$PWD:/kit" -w /kit sckit-geom python examples/hinge/build.py
+          (cd examples/bracket && ../../check --fit fit.yaml)
+          cd examples/hinge
+          ../../check --fit fit.yaml
+          fails ../../check --fit fit_tight.yaml
+          fails ../../check --req requirements.yaml
+          ../../check --trace stale .
+          ../../check --limits limits.yaml limits.yaml LIMITS-CHANGELOG.md
+          printf 'min_run_gap: {value: 0.1, keep: min}\nmax_screws: {value: 4, keep: max}\n' > looser.yaml
+          fails ../../check --limits looser.yaml limits.yaml LIMITS-CHANGELOG.md
+          ../../check --bom holes.json bom.csv
+          fails ../../check --bom holes.json bom_short.csv
+          cd ../two-colour-tag
+          ../../check --contrast colours.json
+          fails ../../check --contrast colours_bad.json

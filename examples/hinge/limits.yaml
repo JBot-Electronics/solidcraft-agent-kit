@@ -1,0 +1,2 @@
+min_run_gap: {value: 0.15, keep: min}
+max_screws: {value: 4, keep: max}

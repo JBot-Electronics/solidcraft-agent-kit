@@ -11,7 +11,10 @@
   "max_thin_mm3": 5.0,
   "min_bed_contact_mm2": 20,
   "max_support_share": 0.25,
-  "bed_mm": [250, 210],
+  "bed_mm": [
+    250,
+    210
+  ],
   "material": "PETG",
   "walls": 4,
   "infill_percent": 30,
@@ -19,5 +22,36 @@
     "BBL|Bambu Lab P1S 0.4 nozzle|0.20mm Standard @BBL X1C",
     "Prusa|Prusa MK4S 0.4 nozzle|0.20mm STRUCTURAL @MK4S 0.4"
   ],
-  "font": ""
+  "font": "",
+  "min_text_contrast": 3.0,
+  "filaments": {
+    "white": {
+      "hex": "#F4F4F2"
+    },
+    "black": {
+      "hex": "#1A1A1A"
+    },
+    "grey": {
+      "hex": "#8A8D8F"
+    },
+    "light blue": {
+      "hex": "#7FB8E6",
+      "printed": "#6FA3D6"
+    },
+    "yellow": {
+      "hex": "#F5D547",
+      "printed": "#E2BC2E"
+    }
+  },
+  "failed_samples": [
+    [
+      "white",
+      "yellow"
+    ]
+  ],
+  "budgets_s": {
+    "geometry": 120,
+    "slicer": 900
+  },
+  "heavy_slots": 1
 }

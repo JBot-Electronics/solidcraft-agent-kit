@@ -3,7 +3,15 @@
 #   ./check <folder|file>...            mesh, print rules, support and slicer checks on every STL and 3MF
 #   ./check --no-slicer <folder|file>   skip the slicer (fast)
 #   ./check --self                      the kit's own lint, type, test and shellcheck run
+#   ./check --force <folder|file>...    rerun files that passed before (passes are cached, failures never)
 #   ./check --cad <design.sc> <test.json>  SolidCraft checks (closed bodies, interference, motion) via solidcraft-cli
+#   ./check --fit fit.yaml...           running gaps at the worst printed size
+#   ./check --req requirements.yaml     PASS/FAIL/UNKNOWN table; UNKNOWN never passes
+#   ./check --trace stale|why|record ...  which results are out of date with their inputs
+#   ./check --limits limits.yaml OLD.yaml LIMITS-CHANGELOG.md   a loosened limit needs a changelog reason
+#   ./check --contrast colours.json     printed text and inlays readable (WCAG contrast, measured colours)
+#   ./check --bom holes.json bom.csv    screws and inserts on the BOM cover the holes in the CAD
+# Slicing holds a machine-wide heavy-job slot (SCKIT_HEAVY_SLOTS, default 1) so parallel runs queue, not thrash.
 # Prints a Markdown report; exit code 1 if anything fails.
 set -e
 K=$(cd "$(dirname "$0")" && pwd)
@@ -13,9 +21,22 @@ if [ "$1" = "--cad" ]; then
   command -v "${SOLIDCRAFT_CLI:-solidcraft-cli}" >/dev/null || { echo "solidcraft-cli not found (install SolidCraft, or set SOLIDCRAFT_CLI)"; exit 2; }
   exec python3 "$K/toolkit/sckit/sc_tests.py" "$2" "$3"
 fi
-SLICE=1
-[ "$1" = "--no-slicer" ] && { SLICE=0; shift; }
-[ $# -ge 1 ] || { echo "usage: ./check [--no-slicer] <folder|file>... | ./check --cad <design.sc> <test.json>"; exit 2; }
+TOOL=""
+case "$1" in
+  --fit) TOOL=fit ;; --req) TOOL=requirements ;; --trace) TOOL=trace ;; --limits) TOOL=limits ;;
+  --contrast) TOOL=contrast ;; --bom) TOOL=bom ;;
+esac
+if [ -n "$TOOL" ]; then
+  shift
+  docker image inspect sckit-geom >/dev/null 2>&1 || { echo "image sckit-geom missing: run ./setup"; exit 2; }
+  H=$(pwd -P)
+  exec docker run --rm -u "$(id -u):$(id -g)" -v "$K:/kit:ro" -v "$H:$H" -w "$H" sckit-geom python -m "sckit.$TOOL" "$@"
+fi
+SLICE=1; FORCE=0
+while :; do
+  case "$1" in --no-slicer) SLICE=0; shift ;; --force) FORCE=1; shift ;; *) break ;; esac
+done
+[ $# -ge 1 ] || { echo "usage: ./check [--no-slicer] [--force] <folder|file>... | ./check --cad <design.sc> <test.json>"; exit 2; }
 IMAGES=sckit-geom; [ $SLICE = 1 ] && IMAGES="$IMAGES sckit-slicer"
 for i in $IMAGES; do
   docker image inspect "$i" >/dev/null 2>&1 || { echo "image $i missing: run ./setup"; exit 2; }
@@ -37,11 +58,40 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
-GEOM="docker run --rm -v $K:/kit:ro -v $ROOT:$ROOT:ro -v $WORK:/work -w $ROOT sckit-geom python -m sckit.check"
+CACHE=${SCKIT_CACHE:-$HOME/.cache/sckit}
+mkdir -p "$CACHE"
+GEOM="docker run --rm -e SCKIT_FORCE=$FORCE -e SCKIT_SLICE=$SLICE -v $K:/kit:ro -v $ROOT:$ROOT:ro -v $WORK:/work -v $CACHE:/cache -w $ROOT sckit-geom python -m sckit.check"
+# One heavy job per slot machine-wide: a slot is a directory made atomically, freed on exit or when its owner died.
+LOCKS=${SCKIT_LOCK_DIR:-${TMPDIR:-/tmp}/sckit-slots}
+SLOT=""
+take_slot() {
+  mkdir -p "$LOCKS"; said=0
+  while :; do
+    i=0
+    while [ "$i" -lt "${SCKIT_HEAVY_SLOTS:-1}" ]; do
+      d="$LOCKS/slot-$i"
+      if mkdir "$d" 2>/dev/null; then echo $$ > "$d/pid"; SLOT=$d; return; fi
+      p=$(cat "$d/pid" 2>/dev/null || true)
+      [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && rm -rf "$d"
+      i=$((i + 1))
+    done
+    [ $said = 0 ] && { echo "waiting for a heavy-job slot ($LOCKS)..." >&2; said=1; }
+    sleep 2
+  done
+}
+trap 'cleanup; [ -n "$SLOT" ] && rm -rf "$SLOT"' EXIT
+t0=$(date +%s)
 # shellcheck disable=SC2086
 $GEOM prepare /work $ARGS
-if [ $SLICE = 1 ]; then
-  echo "slicing (a minute or two per part and printer)..." >&2
+echo "geometry $(($(date +%s) - t0))" > "$WORK/timings.txt"
+if [ $SLICE = 1 ] && ls "$WORK"/stl/*.stl >/dev/null 2>&1; then
+  take_slot
+  echo "slicing (printers in parallel, a minute or two per part)..." >&2
+  t0=$(date +%s)
   docker run --rm -v "$K/toolkit/sckit/slicer:/s:ro" -v "$WORK:/work" --entrypoint sh sckit-slicer /s/slice.sh /work/stl /work/slice >/dev/null 2>&1 || true
+  echo "slicer $(($(date +%s) - t0))" >> "$WORK/timings.txt"
+  rm -rf "$SLOT"; SLOT=""
+elif [ $SLICE = 1 ]; then
+  mkdir -p "$WORK/slice"
 fi
 $GEOM report /work
